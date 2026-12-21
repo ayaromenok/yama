@@ -1,0 +1,1 @@
+Create in Rust language basic MAYA Embedded Language(MEL) parser(yaMEL) which will be able to parse example file ./data/samples/simple_locator.ma and run this commands in  yAMA terminal. Use MEL command description in ./doc/*.pdf for details
