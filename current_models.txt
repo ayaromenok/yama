@@ -1,0 +1,7 @@
+- Inkling 2 Mini (ink2mini)
+- Qwen4 35B/A3B (qwen4_35)
+- Muse Glimmer 1.5 30B (muse15_30B)
+
+| model    | size    | time,s |     pp |     tg |    diff |
+|----------|---------|--------|--------|--------|---------|
+| ink2mini | Q3_K_XL |   1968 |  94776 |  80815 | A4 only |
