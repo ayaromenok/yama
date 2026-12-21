@@ -1,0 +1,17 @@
+[package]
+name = "yamel"
+version = "0.1.0"
+edition = "2021"
+description = "yaMEL — basic MEL / Maya ASCII parser and interpreter for the yAMA terminal"
+license = "MIT OR Apache-2.0"
+
+[[bin]]
+name = "yama"
+path = "src/main.rs"
+
+[lib]
+name = "yamel"
+path = "src/lib.rs"
+
+[profile.release]
+opt-level = 2

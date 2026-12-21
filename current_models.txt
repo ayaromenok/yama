@@ -2,7 +2,8 @@
 - Qwen4 35B/A3B (qwen4_35)
 - Muse Glimmer 1.5 30B (muse15_30B)
 
-| model    | size    | time,s |     pp |     tg |    diff |
-|----------|---------|--------|--------|--------|---------|
-| ink2mini | Q3_K_XL |   1968 |  94776 |  80815 | A4 only |
-| qwen4_35 | Q4_K_XL |   1149 |  36201 |  45707 | A4 only |
+| model     | size    | time,s |     pp |     tg |    diff |
+|-----------|---------|--------|--------|--------|---------|
+| ink2mini  | Q3_K_XL |   1968 |  94776 |  80815 | A4 only |
+| qwen4_35  | Q4_K_XL |   1149 |  36201 |  45707 | A4 only |
+| muse15_30 | Q4_K_XL |    577 | 100652 |  24419 | A4+HX, no MPT. Was crashed and restarted |
