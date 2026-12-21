@@ -1,23 +1,19 @@
-//Maya ASCII 2024 scene
-//Name: sphere_example.ma
-requires maya "2024";
-currentUnit -l centimeter -a degree -f film;
-createNode transform -n "nurbsSphere1";
-	rename -uid "11111111-1111-1111-1111-111111111111";
-	setAttr ".t" -type "double3" 0 0 0 ;
-createNode nurbsSurface -n "nurbsSphereShape1" -p "nurbsSphere1";
-	rename -uid "22222222-2222-2222-2222-222222222222";
+//Maya ASCII 2025 scene
+requires maya "2025";
+currentUnit -l centimeter -a degree -t film;
+
+createNode transform -n "pSphere1";
+createNode mesh -n "pSphereShape1" -p "pSphere1";
 	setAttr -k off ".v";
 	setAttr ".vir" yes;
 	setAttr ".vif" yes;
-	setAttr ".tw" yes;
-	setAttr ".covm[0]"  0 1 1;
-	setAttr ".cdvm[0]"  0 1 1;
-createNode makeNurbSphere -n "makeNurbSphere1";
-	rename -uid "33333333-3333-3333-3333-333333333333";
+	setAttr ".uvst[0].uvsn" -type "string" "map1";
+	setAttr ".cuvs" -type "string" "map1";
+
+createNode polySphere -n "polySphere1";
 	setAttr ".r" 1;
-	setAttr ".s" 8;
-	setAttr ".nsp" 1;
-connectAttr "makeNurbSphere1.os" "nurbsSphereShape1.cr";
-connectAttr "nurbsSphere1.iog.og[0]" "initialShadingGroup.dsm" -na;
-// End of simple_sphere.ma
+	setAttr ".sa" 20;
+	setAttr ".sh" 20;
+
+connectAttr "polySphere1.out" "pSphereShape1.i";
+connectAttr "pSphereShape1.iog" ":initialShadingGroup.dsm" -na;
