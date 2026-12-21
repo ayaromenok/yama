@@ -1,0 +1,17 @@
+[package]
+name = "yamel"
+version = "0.1.0"
+edition = "2021"
+description = "yaMEL — a basic MAYA Embedded Language (MEL) parser and interpreter for yAMA"
+license = "GPL-3.0-or-later"
+
+[lib]
+name = "yamel"
+path = "src/lib.rs"
+
+[[bin]]
+name = "yama"
+path = "src/main.rs"
+
+[profile.release]
+opt-level = 2
