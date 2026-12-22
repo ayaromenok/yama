@@ -362,20 +362,27 @@ fn exec_set_attr(scene: &mut Scene, stmt: &Statement, line: usize) -> Result<Str
         ));
     }
 
+    // Normalize the stored key: the attribute name of the target node is the
+    // suffix after the dot ("pSphere1.t" and ".t" both -> ".t").
+    let attr_key = match attr.split_once('.') {
+        Some((_, sub)) => format!(".{}", sub),
+        None => attr.clone(),
+    };
+
     let payload = &stmt.args[1..];
     let mut notes = Vec::new();
 
     for idx in target_indices {
         let node = &mut scene.nodes[idx];
         if let Some(k) = keyable {
-            node.keyable.insert(attr.clone(), k);
+            node.keyable.insert(attr_key.clone(), k);
         }
 
         if payload.is_empty() {
             // No value provided: only keyability/subvalue was set.
             match subvalue {
-                Some(sv) => notes.push(format!("{}.{} subvalue {}", node.name, attr, sv)),
-                None => notes.push(path_note(node, &attr, None)),
+                Some(sv) => notes.push(format!("{}.{} subvalue {}", node.name, attr_key, sv)),
+                None => notes.push(path_note(node, &attr_key, None)),
             }
             continue;
         }
@@ -388,8 +395,8 @@ fn exec_set_attr(scene: &mut Scene, stmt: &Statement, line: usize) -> Result<Str
         };
         let value = value.map_err(|e| ExecError::new(line, e.message))?;
 
-        node.attributes.insert(attr.clone(), value.clone());
-        notes.push(path_note(node, &attr, Some(&value)));
+        node.attributes.insert(attr_key.clone(), value.clone());
+        notes.push(path_note(node, &attr_key, Some(&value)));
     }
 
     Ok(notes.join("; "))

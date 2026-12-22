@@ -1,10 +1,11 @@
 # ink2mini — yaMEL in Rust
 
 A basic MAYA Embedded Language (MEL) parser and interpreter for yAMA
-( yet another modelling application ), written in Rust.
+( *yet another modelling application* ), written in Rust.
 
-It reads Maya ASCII scene files (`.ma`) and runs their commands in the
-**yAMA terminal**.
+It reads Maya ASCII scene files (`.ma`) and runs their commands in a
+**Maya-style GUI** — the yaMA viewport — with a software 3D render and a
+command/log panel, and in a CLI terminal for headless use.
 
 ## Build & run
 
@@ -13,17 +14,74 @@ cargo build
 ```
 
 ```sh
-# start the yAMA terminal (interactive MEL REPL)
+# start the yaMA GUI with the test scene (default)
 cargo run --release
 
-# load a Maya ASCII file, then drop into the terminal
-cargo run --release -- ../data/samples/simple_locator.ma
+# start the GUI with a specific scene
+cargo run --release -- ../data/samples/simple_shpere.ma
 
-# load a file and exit (useful for scripts)
+# use the CLI terminal instead of the GUI
+cargo run --release -- --cli [../data/samples/simple_locator.ma]
+
+# load a file, print the transcript and exit
 cargo run --release -- ../data/samples/simple_locator.ma --script
 ```
 
 The binary is also available as `target/release/yama` (or `target/debug/yama`).
+
+## The yaMA GUI
+
+A dark Maya-inspired layout:
+
+```
+┌──────────────────────────────────────────────────────────┐
+│ File  View  Help                                   sel: … │  ← menu bar
+├──────────────────────────────────────────────────────────┤
+│ 🔄 Reload  ▦ Grid  ⌂ Frame All  ⟲ Reset  ✕ Clear  nodes: N│  ← toolbar
+├───────────────────────────────────────┬──────────────────┤
+│                                       │ COMMAND WINDOW    │
+│          3D VIEWPORT                  │ (MEL)             │
+│   (software painter's-algorithm       │  yAMA> setAttr …  │
+│    sphere render + grid/axes)         │  ✓ locator1.t …   │
+│                                       │ ┌────────────────┐│
+│                                       │ │ MEL> _         ││  ← input row
+│                                       ├──────────────────┤
+│                                       │ LOG              │
+│                                       │  info/warn/error │
+├───────────────────────────────────────┴──────────────────┤
+│ scene: simple_shpere.ma │ 3 nodes │ sel: pSphereShape1   │  ← status bar
+└──────────────────────────────────────────────────────────┘
+```
+
+### 3D navigation (standard Maya mouse controls)
+
+| Gesture | Action |
+| --- | --- |
+| **Middle mouse drag** | orbit (turntable) |
+| **Ctrl+Middle drag** / **Alt+Right drag** | pan |
+| **Alt+Left drag** / **mouse wheel** | dolly (zoom) |
+| **Left click** | select a mesh |
+
+The viewport renders the scene offline-safe: meshes are built from the
+`polySphere`/`makeNurbSphere` nodes via the transform chain of the mesh
+shape they drive (`<primitive>.out → <shape>.i`), with a grid and RGB
+axes under the origin. Maya-orange is the selection colour.
+
+The command window takes MEL (multi-line statements supported — press
+Enter and continue until a `;` terminates the statement) plus `:` meta
+commands; the log window below it keeps the structured info/warn/error
+history.
+
+### Command-line modes
+
+| Invocation | Behaviour |
+| --- | --- |
+| `yama` | GUI with the default test scene (`data/samples/simple_shpere.ma`) |
+| `yama <file.ma>` | GUI with the given scene |
+| `yama --cli [<file.ma>]` | CLI MEL terminal (no GUI) |
+| `yama <file.ma> --script` | headless load: transcript + scene print, exit with non-zero status on errors |
+| `yama --gui <file.ma>` | same as `yama <file.ma>` |
+| `yama --help` / `--version` | help / version |
 
 ## What it parses
 
@@ -58,7 +116,7 @@ the load. Unsupported statement types (e.g. `polyFaces` data blocks, script
 nodes with embedded expressions) are reported per-statement as errors and
 the load continues.
 
-## The yAMA terminal
+## The CLI terminal
 
 ```
 yAMA> createNode transform -n "locator1";
@@ -75,7 +133,7 @@ Meta commands (prefix `:`):
 ```
 :help         show this help
 :nodes        list nodes (types, parents, uids, attributes)
-:units       show current units
+:units        show current units
 :requires     show required products
 :clear        reset the scene
 :load <path>  load a Maya ASCII/MEL file
@@ -85,20 +143,27 @@ Meta commands (prefix `:`):
 ## Layout
 
 ```
-src/lexer.rs      tokenizer (comments, strings, numbers, words, ;)
-src/parser.rs     statement parser (keyword, options, args)
-src/scene.rs      in-memory scene model (nodes, attributes, units, uids)
-src/interpreter.rs  execute statements against the scene
-src/repl.rs       yAMA terminal (REPL + file loader)
-src/main.rs       command-line driver
-tests/sample_test.rs  golden test on data/samples/simple_locator.ma
+src/lexer.rs       tokenizer (comments, strings, numbers, words, ;)
+src/parser.rs      statement parser (keyword, options, args)
+src/scene.rs       in-memory scene model (nodes, attributes, units, uids)
+src/interpreter.rs execute statements against the scene
+src/geometry.rs    build world-space meshes from primitives + transforms
+src/render.rs      software viewport renderer + Maya-style camera
+src/app.rs         the yaMA GUI (eframe/egui): layout, menus, panels
+src/repl.rs        yAMA terminal (REPL + file loader, shared with the GUI)
+src/main.rs        command-line driver (GUI / --cli / --script)
+tests/sample_test.rs     golden test on data/samples/simple_locator.ma
+tests/gui_smoke_test.rs  headless tests: mesh build, framing, ray picking
 ```
 
 ## Known limitations
 
-- Purely a viewer/interpreter: no rendering, no animation evaluation.
+- No animation evaluation; the scene is rendered from its current attribute
+  state.
 - MEL expressions in files (e.g. backtick command substitution) are not
   evaluated; `scriptNode`-like setAttrs are recorded/skipped per statement.
+- Only sphere primitives (`polySphere`, `makeNurbSphere`) are rendered;
+  other geometries are skipped gracefully.
 - `requires`/`fileInfo`/`connectAttr` record state; `file -r` records a
   reference but does not load the referenced file.
 - Node names: `createNode` auto-generates a name if `-n` is missing.

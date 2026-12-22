@@ -15,3 +15,10 @@ path = "src/main.rs"
 
 [profile.release]
 opt-level = 2
+
+[dependencies]
+egui = "0.29"
+eframe = "0.29"
+
+[dev-dependencies]
+egui = "0.29"

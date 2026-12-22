@@ -4,7 +4,9 @@
 //! terminating `;` are kept in the input buffer until a complete statement is
 //! assembled. Meta commands (prefixed with `:`) manage the terminal itself.
 
-use std::io::{BufRead, Write};
+use std::io::BufRead;
+use std::io::Write as IoWrite;
+use std::fmt::Write;
 use std::path::Path;
 
 use crate::interpreter::execute;
@@ -28,7 +30,7 @@ impl Terminal {
 
     /// Parse and execute one statement, printing the result.
     /// Returns true on error.
-    pub fn execute_one(&mut self, stmt: &Statement, out: &mut dyn Write) -> bool {
+    pub fn execute_one(&mut self, stmt: &Statement, out: &mut String) -> bool {
         match execute(&mut self.scene, stmt) {
             Ok(note) => {
                 let _ = writeln!(out, "✓ {}", note);
@@ -42,7 +44,7 @@ impl Terminal {
     }
 
     /// Parse and execute all statements in `text`. Returns the number of errors.
-    pub fn run_source(&mut self, text: &str, out: &mut dyn Write) -> usize {
+    pub fn run_source(&mut self, text: &str, out: &mut String) -> usize {
         let tokens = match lex(text) {
             Ok(t) => t,
             Err(e) => {
@@ -67,7 +69,7 @@ impl Terminal {
     }
 
     /// Load a Maya ASCII / MEL file. Returns the number of errored statements.
-    pub fn load_file(&mut self, path: &Path, out: &mut dyn Write) -> Result<usize, String> {
+    pub fn load_file(&mut self, path: &Path, out: &mut String) -> Result<usize, String> {
         let text = std::fs::read_to_string(path)
             .map_err(|e| format!("cannot read {}: {}", path.display(), e))?;
         Ok(self.run_source(&text, out))
@@ -82,7 +84,7 @@ impl Terminal {
     /// Try to assemble a complete statement from the buffer and execute it.
     /// Returns `true` if the buffer was consumed (executed or errored),
     /// `false` if we are still waiting for more input.
-    pub fn drain_buffer(&mut self, out: &mut dyn Write) -> bool {
+    pub fn drain_buffer(&mut self, out: &mut String) -> bool {
         if self.buffer.trim().is_empty() {
             return false;
         }
@@ -114,7 +116,7 @@ impl Terminal {
     }
 
     /// Meta commands, prefixed with `:`. Returns true to quit the terminal.
-    pub fn handle_meta(&mut self, line: &str, out: &mut dyn Write) -> bool {
+    pub fn handle_meta(&mut self, line: &str, out: &mut String) -> bool {
         let line = line.trim();
         if !line.starts_with(':') {
             return false;
@@ -221,7 +223,12 @@ pub fn interactive(term: &mut Terminal) -> std::io::Result<()> {
             continue;
         }
         if trimmed.starts_with(':') {
-            if term.handle_meta(trimmed, &mut out) {
+            let mut buf = String::new();
+            let quit = term.handle_meta(trimmed, &mut buf);
+            if !buf.is_empty() {
+                print!("{}", buf);
+            }
+            if quit {
                 break;
             }
             continue;
@@ -229,7 +236,11 @@ pub fn interactive(term: &mut Terminal) -> std::io::Result<()> {
         term.push_line(trimmed);
         // Assemble and execute as soon as a complete statement is available.
         // If the buffer is incomplete, wait for the next line.
-        let consumed = term.drain_buffer(&mut out);
+        let mut buf = String::new();
+        let consumed = term.drain_buffer(&mut buf);
+        if !buf.is_empty() {
+            print!("{}", buf);
+        }
         if !consumed {
             // Still waiting for the statement's terminator.
             write!(out, "... ")?;
